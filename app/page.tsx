@@ -1,5 +1,6 @@
 "use client";
-import { Menu, MessageSquare, Share2 } from "lucide-react";
+import { Menu, MessageSquare, Share2, Activity } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/sidebar/sidebar";
 import { StreamGrid } from "@/components/stream/stream-grid";
@@ -95,6 +96,7 @@ export default function MultiStreamViewer() {
             <div className="min-w-0"><p className="truncate text-sm font-semibold">Live workspace</p><p className="text-[11px] text-muted-foreground">{streams.filter((stream) => stream.visible).length} on stage · {streams.length} total</p></div>
           </div>
           <div className="flex items-center gap-2">
+            <Link href="/monitor" className="inline-flex h-9 items-center gap-2 rounded-xl border border-emerald-400/20 bg-emerald-400/[.07] px-3 text-xs font-medium text-emerald-200 transition hover:bg-emerald-400/[.12]"><Activity className="h-4 w-4" />Monitor</Link>
             <div className="hidden items-center gap-2 rounded-full border border-white/8 bg-white/[.03] px-3 py-1.5 text-xs text-muted-foreground md:flex"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" /></span>Session ready</div>
             <Button variant="ghost" size="sm" className="h-9 rounded-xl px-3" onClick={() => setIsShareOpen(true)}><Share2 className="mr-2 h-4 w-4" />Share</Button>
             <Button variant={activeChatStreamId ? "default" : "ghost"} size="sm" className="h-9 rounded-xl px-3" onClick={() => activeChatStreamId ? setActiveChatStreamId(null) : handleToggleAllChats(true)} disabled={!streams.some((stream) => stream.platform !== "youtube")}><MessageSquare className="mr-2 h-4 w-4" />Chat</Button>
