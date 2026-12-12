@@ -83,7 +83,6 @@ export async function saveKickMonitorSnapshot(input: KickMonitorSnapshot) {
         stream_title: input.title ?? null,
         started_at: input.startedAt ?? null,
         ended_at: input.endedAt ?? null,
-        last_event_at: checkedAt,
         last_checked_at: checkedAt,
         last_source: input.source,
       }),
