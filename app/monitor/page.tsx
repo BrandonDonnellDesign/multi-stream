@@ -13,21 +13,49 @@ import {
 } from "lucide-react";
 
 type MonitorState = "checking" | "live" | "offline" | "unavailable";
+type StoredMonitor = {
+  is_live?: boolean;
+  last_checked_at?: string | null;
+  last_source?: "webhook" | "poll";
+  stream_title?: string | null;
+  started_at?: string | null;
+};
 
 const CHANNEL = "whiteboymaj";
-const STATUS_URL = `/api/streams/status?platform=kick&channel=${CHANNEL}`;
+const STORED_STATUS_URL = `/api/kick/monitor-state?channel=${CHANNEL}`;
+const FALLBACK_STATUS_URL = `/api/streams/status?platform=kick&channel=${CHANNEL}`;
 const REFRESH_INTERVAL_MS = 30_000;
 
 export default function KickMonitorPage() {
   const [status, setStatus] = useState<MonitorState>("checking");
   const [lastChecked, setLastChecked] = useState<Date | null>(null);
+  const [lastSource, setLastSource] = useState<string>("Waiting for backend setup");
+  const [streamTitle, setStreamTitle] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [storageNotice, setStorageNotice] = useState<string | null>(null);
 
   const checkStatus = useCallback(async () => {
     setRefreshing(true);
     try {
-      const response = await fetch(STATUS_URL, { cache: "no-store" });
+      const storedResponse = await fetch(STORED_STATUS_URL, { cache: "no-store" });
+      if (storedResponse.ok) {
+        const storedPayload = await storedResponse.json() as { monitor?: StoredMonitor | null };
+        const monitor = storedPayload.monitor;
+        if (monitor && typeof monitor.is_live === "boolean") {
+          setStatus(monitor.is_live ? "live" : "offline");
+          setLastChecked(monitor.last_checked_at ? new Date(monitor.last_checked_at) : new Date());
+          setLastSource(monitor.last_source === "webhook" ? "Kick webhook" : "Scheduled fallback");
+          setStreamTitle(monitor.stream_title ?? null);
+          setStorageNotice(null);
+          setError(null);
+          return;
+        }
+      } else {
+        setStorageNotice("Persistent storage is not configured yet. Showing a direct Kick API check until the monitoring database is connected.");
+      }
+
+      const response = await fetch(FALLBACK_STATUS_URL, { cache: "no-store" });
       const payload = await response.json() as { isLive?: unknown; error?: string };
       if (!response.ok || typeof payload.isLive !== "boolean") {
         throw new Error(payload.error || "Kick status could not be verified.");
@@ -35,6 +63,8 @@ export default function KickMonitorPage() {
 
       setStatus(payload.isLive ? "live" : "offline");
       setLastChecked(new Date());
+      setLastSource("Direct Kick API check");
+      setStreamTitle(null);
       setError(null);
     } catch (cause) {
       setStatus("unavailable");
@@ -100,7 +130,7 @@ export default function KickMonitorPage() {
               </div>
               <div>
                 <p className="text-sm font-medium">Kick · {CHANNEL}</p>
-                <p className="text-xs text-muted-foreground">Official channel status check</p>
+                <p className="text-xs text-muted-foreground">{lastSource}</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -120,9 +150,16 @@ export default function KickMonitorPage() {
             </div>
           </div>
 
+          {streamTitle && status === "live" && (
+            <div className="mt-5 rounded-2xl border border-emerald-400/15 bg-emerald-400/[.05] p-4">
+              <p className="text-xs text-emerald-200/70">Current stream title</p>
+              <p className="mt-1 text-sm font-medium text-emerald-100">{streamTitle}</p>
+            </div>
+          )}
+
           <div className="mt-7 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-white/[.07] bg-black/20 p-4">
-              <p className="text-xs text-muted-foreground">Monitoring interval</p>
+              <p className="text-xs text-muted-foreground">Browser refresh</p>
               <p className="mt-2 text-2xl font-semibold tabular-nums">30 sec</p>
               <p className="mt-1 text-xs text-muted-foreground">While this page is open</p>
             </div>
@@ -138,11 +175,16 @@ export default function KickMonitorPage() {
             </div>
           </div>
 
+          {storageNotice && (
+            <div className="mt-5 rounded-2xl border border-sky-400/20 bg-sky-400/[.06] p-4 text-sm text-sky-100">
+              {storageNotice}
+            </div>
+          )}
           {error && (
             <div role="alert" className="mt-5 rounded-2xl border border-amber-400/20 bg-amber-400/[.07] p-4 text-sm text-amber-200">
               <p className="font-semibold">Could not verify Kick status</p>
               <p className="mt-1 text-amber-100/80">{error}</p>
-              <p className="mt-2 text-xs text-amber-100/70">Check that KICK_CLIENT_SECRET and NEXT_PUBLIC_KICK_CLIENT_ID are configured in the Vercel production environment.</p>
+              <p className="mt-2 text-xs text-amber-100/70">Check the Kick API credentials and the monitoring database configuration in Vercel.</p>
             </div>
           )}
         </section>
@@ -152,13 +194,13 @@ export default function KickMonitorPage() {
             <div className="flex items-center gap-2 text-sm font-semibold">
               <ShieldCheck className="h-4 w-4 text-emerald-300" /> Safe monitoring
             </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">This component checks public live status through the existing Kick API integration. It does not capture, proxy, download, or rebroadcast the stream.</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">Kick's signed status webhooks are verified before being saved. Only channel status metadata is stored; this component does not capture, proxy, download, or rebroadcast video.</p>
           </div>
           <div className="rounded-3xl border border-white/10 bg-card/60 p-5">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <Youtube className="h-4 w-4 text-red-400" /> Next relay milestone
             </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">Next we can add signed Kick webhooks for server-side live/offline events, persistent event history, and YouTube account connection. A creator-authorized video input is still required before any video can be sent to YouTube.</p>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">The webhook receiver and subscription setup route are ready. A creator-authorized video input is still required before any video can be sent to YouTube.</p>
           </div>
         </section>
       </div>
