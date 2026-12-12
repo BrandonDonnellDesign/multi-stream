@@ -9,7 +9,7 @@ import {
   Radio,
   RefreshCw,
   ShieldCheck,
-  Youtube,
+  Tv,
 } from "lucide-react";
 
 type MonitorState = "checking" | "live" | "offline" | "unavailable";
@@ -198,7 +198,7 @@ export default function KickMonitorPage() {
           </div>
           <div className="rounded-3xl border border-white/10 bg-card/60 p-5">
             <div className="flex items-center gap-2 text-sm font-semibold">
-              <Youtube className="h-4 w-4 text-red-400" /> Next relay milestone
+              <Tv className="h-4 w-4 text-red-400" /> Next relay milestone
             </div>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">The webhook receiver and subscription setup route are ready. A creator-authorized video input is still required before any video can be sent to YouTube.</p>
           </div>
