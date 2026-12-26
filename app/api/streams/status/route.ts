@@ -96,7 +96,7 @@ async function getKickToken() {
 }
 
 async function isYouTubeLive(videoId: string) {
-  const apiKey = process.env.YOUTUBE_API_KEY ?? process.env.NEXT_PUBLIC_YOUTUBE_API_KEY;
+  const apiKey = process.env.YOUTUBE_API_KEY;
   if (!apiKey) return null;
   const params = new URLSearchParams({ part: "snippet", id: videoId, key: apiKey });
   const response = await fetch(`https://www.googleapis.com/youtube/v3/videos?${params}`, {
