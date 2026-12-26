@@ -39,9 +39,10 @@ The embedded players are supplied by their respective platforms. Browser and pla
    NEXT_PUBLIC_KICK_CLIENT_ID=your_kick_client_id
    KICK_CLIENT_SECRET=your_kick_client_secret
    YOUTUBE_API_KEY=your_youtube_data_api_key
+   KICK_HLS_PROXY_SECRET=your_random_server_secret
    ```
 
-   The status route also accepts `NEXT_PUBLIC_TWITCH_CLIENT_ID` and `NEXT_PUBLIC_YOUTUBE_API_KEY` as fallbacks. Keep all client secrets server-side; never use a `NEXT_PUBLIC_` prefix for a secret.
+   The status route also accepts `NEXT_PUBLIC_TWITCH_CLIENT_ID` as a client-ID fallback. YouTube API keys and all client secrets stay server-side; never use a `NEXT_PUBLIC_` prefix for a secret.
 
 3. Start the development server:
 
@@ -91,6 +92,7 @@ multi-stream/
 ## Security and deployment notes
 
 - Keep Twitch and Kick client secrets on the server.
+- Set a separate random `KICK_HLS_PROXY_SECRET` for signing encrypted Kick playback proxy tokens; do not reuse or expose the OAuth client secret.
 - Restrict API credentials to the APIs and environments that need them.
 - Stream configurations are stored in browser local storage unless shared through the URL. A shared URL contains the visible platform/channel identifiers; only share it with people who should see that lineup.
 - Third-party embeds and chats load content from the streaming platforms and are subject to their privacy, availability, and content policies.
