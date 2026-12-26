@@ -31,7 +31,7 @@ The embedded players are supplied by their respective platforms. Browser and pla
    npm install
    ```
 
-2. Create `.env.local` in the repository root:
+2. Copy `.env.example` to `.env.local` in the repository root, then fill in the values:
 
    ```dotenv
    TWITCH_CLIENT_ID=your_twitch_client_id
